@@ -3,10 +3,12 @@
 import { useState, useCallback, useRef, useEffect } from "react"
 import { wordsToNumber } from "@/lib/words-to-number"
 
+type SpeechRecognitionType = any;
+
 declare global {
   interface Window {
-    SpeechRecognition: typeof SpeechRecognition
-    webkitSpeechRecognition: typeof SpeechRecognition
+    SpeechRecognition: SpeechRecognitionType
+    webkitSpeechRecognition: SpeechRecognitionType
   }
 }
 
@@ -38,7 +40,7 @@ export function useSpeech(options: UseSpeechOptions = {}): UseSpeechReturn {
   const [transcript, setTranscript] = useState("")
   const [isSupported, setIsSupported] = useState(true)
 
-  const recognitionRef = useRef<SpeechRecognition | null>(null)
+  const recognitionRef = useRef<SpeechRecognitionType | null>(null)
   const onResultRef = useRef(onResult)
   const onFinalResultRef = useRef(onFinalResult)
 
@@ -87,7 +89,7 @@ export function useSpeech(options: UseSpeechOptions = {}): UseSpeechReturn {
   const startListening = useCallback(() => {
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!SpeechRecognitionAPI) {
-      console.warn("Speech recognition not supported")
+      console.warn("[useSpeech] Speech recognition not supported")
       return
     }
 
@@ -103,7 +105,7 @@ export function useSpeech(options: UseSpeechOptions = {}): UseSpeechReturn {
       setIsListening(true)
     }
 
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
+    recognition.onresult = (event: any) => {
       const result = event.results[event.results.length - 1]
       const text = result[0].transcript
       setTranscript(text)
@@ -117,8 +119,8 @@ export function useSpeech(options: UseSpeechOptions = {}): UseSpeechReturn {
       }
     }
 
-    recognition.onerror = (event) => {
-      console.warn("Speech recognition error:", event.error)
+    recognition.onerror = (event: any) => {
+      console.warn("[useSpeech] recognition.onerror:", event.error)
     }
 
     recognition.onend = () => {

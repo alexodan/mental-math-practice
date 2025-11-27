@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input"
 import { Volume2, Mic, MicOff, RotateCcw, Home, Plus, Minus, X, Shuffle } from "lucide-react"
 import { useMathGame, TOTAL_ROUNDS } from "@/hooks/use-math-game"
 import { useSpeech } from "@/hooks/use-speech"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { NumberPad } from "@/components/number-pad"
 import type { OperationMode } from "@/lib/problem-generator"
 
 const MODE_LABELS: Record<OperationMode, string> = {
@@ -39,6 +41,7 @@ function RoundMarkers({ results }: { results: (boolean | null)[] }) {
 
 export default function MathTrainer() {
   const game = useMathGame()
+  const isMobile = useIsMobile()
   const checkAnswerRef = useRef<(() => void) | null>(null)
   const startProblemRef = useRef<(() => void) | null>(null)
 
@@ -189,37 +192,76 @@ export default function MathTrainer() {
           {/* Answer input */}
           {(game.state === "LISTENING" || game.state === "CHECKING") && (
             <div className="w-full space-y-3">
-              <Input
-                type="number"
-                placeholder="Your answer"
-                value={game.userAnswer}
-                onChange={(e) => game.setUserAnswer(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleCheckAnswer()}
-                className="text-center text-xl"
-                autoFocus
-              />
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1 bg-transparent"
-                  onClick={speech.isListening ? speech.stopListening : speech.startListening}
-                >
-                  {speech.isListening ? (
-                    <>
-                      <MicOff className="w-4 h-4 mr-2" />
-                      Stop
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="w-4 h-4 mr-2" />
-                      Voice
-                    </>
-                  )}
-                </Button>
-                <Button className="flex-1" onClick={handleCheckAnswer} disabled={!game.userAnswer}>
-                  Submit
-                </Button>
+              {/* Answer display */}
+              <div
+                className="w-full h-12 flex items-center justify-center text-2xl font-mono border rounded-md bg-background"
+              >
+                {game.userAnswer || <span className="text-muted-foreground">Your answer</span>}
               </div>
+
+              {isMobile === null ? null : isMobile ? (
+                /* Mobile: Custom number pad */
+                <div className="space-y-3">
+                  <NumberPad
+                    value={game.userAnswer}
+                    onChange={game.setUserAnswer}
+                    onSubmit={handleCheckAnswer}
+                    disabled={game.state === "CHECKING"}
+                  />
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={speech.isListening ? speech.stopListening : speech.startListening}
+                  >
+                    {speech.isListening ? (
+                      <>
+                        <MicOff className="w-4 h-4 mr-2" />
+                        Stop Listening
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="w-4 h-4 mr-2" />
+                        Use Voice
+                      </>
+                    )}
+                  </Button>
+                </div>
+              ) : (
+                /* Desktop: Regular input with keyboard */
+                <>
+                  <Input
+                    type="number"
+                    placeholder="Type your answer"
+                    value={game.userAnswer}
+                    onChange={(e) => game.setUserAnswer(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleCheckAnswer()}
+                    className="text-center text-xl"
+                    autoFocus
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1 bg-transparent"
+                      onClick={speech.isListening ? speech.stopListening : speech.startListening}
+                    >
+                      {speech.isListening ? (
+                        <>
+                          <MicOff className="w-4 h-4 mr-2" />
+                          Stop
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="w-4 h-4 mr-2" />
+                          Voice
+                        </>
+                      )}
+                    </Button>
+                    <Button className="flex-1" onClick={handleCheckAnswer} disabled={!game.userAnswer}>
+                      Submit
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
